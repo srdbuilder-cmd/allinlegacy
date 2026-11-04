@@ -1,0 +1,24 @@
+---
+description: After shipped or verified work, offer to log a Done TapRoot (TR) card via taproot_log_done.py
+alwaysApply: true
+---
+
+# TapRoot — log Done accomplishments (BARK)
+
+TapRoot is Scott’s **personal actions** tab in BARK (`TR-###`). Logging is optional and **never** automatic without Scott’s yes.
+
+## Done card copy (software and product changes)
+
+| Field | Content |
+|--------|---------|
+| **`title`** | Short headline (product + outcome). |
+| **`resolution`** | One-line close. |
+| **`detail`** | **User perspective first:** what changed for someone using the product, where in the UI, why it helps. Plain English, no leading file paths. |
+| **`notes`** | **Technical follow-up:** repo, PR, key modules, deploy. Use `--notes` on `taproot_log_done.py`. |
+
+```bash
+python3 /Users/srdhelper/ClaudeCoWork/Code/srd-docgen/scripts/taproot_log_done.py \
+  --title "…" --detail "…" --resolution "…" --notes "…" --category "…"
+```
+
+Ask Scott before writing. No secrets in card text.
