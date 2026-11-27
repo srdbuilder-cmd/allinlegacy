@@ -1,0 +1,166 @@
+import { useState } from 'react';
+import { Button } from './ui/index.jsx';
+
+export default function PlansBar({ cloud }) {
+  const [showAuth, setShowAuth] = useState(false);
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [shareEmail, setShareEmail] = useState('');
+  const [mode, setMode] = useState('login');
+  const [newName, setNewName] = useState('');
+
+  if (!cloud) return null;
+
+  const {
+    user,
+    plans,
+    activePlanId,
+    saveStatus,
+    incomingShares,
+    login,
+    register,
+    logout,
+    switchPlan,
+    newPlan,
+    renamePlan,
+    shareActivePlan,
+    acceptShare,
+    publishSystemDefaults,
+  } = cloud;
+
+  const active = plans.find((p) => p.id === activePlanId);
+
+  const submitAuth = async (e) => {
+    e.preventDefault();
+    try {
+      if (mode === 'login') await login(email, password);
+      else await register(email, password);
+      setShowAuth(false);
+      setPassword('');
+    } catch (err) {
+      alert(err.message || 'Sign in failed');
+    }
+  };
+
+  return (
+    <div className="px-4 py-2 border-b border-[#C8BCA6] bg-beigeLight text-sm">
+      <div className="flex flex-wrap items-center gap-2">
+        {!user ? (
+          <>
+            <span className="text-secondary">Saved on this device only.</span>
+            <Button type="button" className="text-xs py-1 px-2" onClick={() => setShowAuth((v) => !v)}>
+              Sign in to save plans
+            </Button>
+          </>
+        ) : (
+          <>
+            <span className="text-secondary truncate max-w-[140px]">{user.email}</span>
+            <select
+              className="text-xs border border-[#C8BCA6] rounded px-2 py-1 bg-white max-w-[180px]"
+              value={activePlanId || ''}
+              onChange={(e) => switchPlan(e.target.value)}
+            >
+              {plans.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
+            </select>
+            <input
+              type="text"
+              className="text-xs border border-[#C8BCA6] rounded px-2 py-1 w-28"
+              placeholder="Rename"
+              value={newName || active?.name || ''}
+              onChange={(e) => setNewName(e.target.value)}
+              onBlur={() => {
+                if (newName && activePlanId) renamePlan(activePlanId, newName);
+                setNewName('');
+              }}
+            />
+            <Button type="button" variant="outline" className="text-xs py-1 px-2" onClick={() => newPlan()}>
+              New plan
+            </Button>
+            <span className="text-[10px] uppercase tracking-wide text-secondary">{saveStatus}</span>
+            {user.role === 'admin' && (
+              <Button type="button" variant="outline" className="text-xs py-1 px-2" onClick={publishSystemDefaults}>
+                Publish org defaults
+              </Button>
+            )}
+            <Button type="button" variant="outline" className="text-xs py-1 px-2" onClick={logout}>
+              Sign out
+            </Button>
+          </>
+        )}
+      </div>
+      {user && (
+        <div className="flex flex-wrap items-center gap-2 mt-2">
+          <input
+            type="email"
+            placeholder="Share with email"
+            className="text-xs border border-[#C8BCA6] rounded px-2 py-1"
+            value={shareEmail}
+            onChange={(e) => setShareEmail(e.target.value)}
+          />
+          <Button
+            type="button"
+            variant="outline"
+            className="text-xs py-1 px-2"
+            onClick={async () => {
+              try {
+                await shareActivePlan(shareEmail);
+                setShareEmail('');
+                alert('Share sent');
+              } catch (err) {
+                alert(err.message || 'Share failed');
+              }
+            }}
+          >
+            Share plan
+          </Button>
+          {incomingShares?.length > 0 && (
+            <div className="flex flex-wrap gap-1">
+              {incomingShares.map((s) => (
+                <Button
+                  key={s.id}
+                  type="button"
+                  variant="outline"
+                  className="text-[10px] py-0.5 px-1"
+                  onClick={() => acceptShare(s.id)}
+                >
+                  Accept {s.plan_id.slice(0, 6)}
+                </Button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+      {showAuth && !user && (
+        <form onSubmit={submitAuth} className="flex flex-wrap gap-2 mt-2 items-end">
+          <input
+            type="email"
+            required
+            placeholder="Email"
+            className="text-xs border border-[#C8BCA6] rounded px-2 py-1"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+          <input
+            type="password"
+            required
+            minLength={8}
+            placeholder="Password"
+            className="text-xs border border-[#C8BCA6] rounded px-2 py-1"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+          <Button type="submit" className="text-xs py-1 px-2">
+            {mode === 'login' ? 'Sign in' : 'Register'}
+          </Button>
+          <button type="button" className="text-xs text-mustard underline" onClick={() => setMode(mode === 'login' ? 'register' : 'login')}>
+            {mode === 'login' ? 'Create account' : 'Use existing account'}
+          </button>
+        </form>
+      )}
+    </div>
+  );
+}

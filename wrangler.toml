@@ -1,11 +1,24 @@
-# Cloudflare Workers — static Vite SPA from dist/
-# Bind a custom domain in the dashboard after first deploy.
+# All In Legacy — SPA + D1 API on one Worker
 name = "allin-legacy-prod"
+main = "worker/src/index.js"
 compatibility_date = "2026-04-01"
 
 [observability]
 enabled = true
 
+[vars]
+CORS_ORIGINS = "https://legacy.buildwithstrongroots.com,http://localhost:5173,http://127.0.0.1:5173"
+
+# After: npx wrangler d1 create allin-legacy-prod — paste database_id below, then:
+# npx wrangler d1 migrations apply allin-legacy-prod --remote
+# npx wrangler secret put JWT_SECRET
+[[d1_databases]]
+binding = "DB"
+database_name = "allin-legacy-prod"
+database_id = "eeb60b90-ed9c-4e9e-9138-085da5c0a548"
+migrations_dir = "worker/migrations"
+
 [assets]
 directory = "./dist"
+binding = "ASSETS"
 not_found_handling = "single-page-application"

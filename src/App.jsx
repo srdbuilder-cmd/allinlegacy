@@ -7,6 +7,7 @@ import SituationTab from './components/tabs/SituationTab.jsx';
 import ScenariosTab from './components/tabs/ScenariosTab.jsx';
 import ProjectionTab from './components/tabs/ProjectionTab.jsx';
 import DefaultsTab from './components/tabs/DefaultsTab.jsx';
+import PlansBar from './components/PlansBar.jsx';
 
 const TABS = [
   { id: 'decision', label: 'Decision' },
@@ -68,6 +69,7 @@ export default function App() {
             </div>
           </div>
 
+          <PlansBar cloud={planState.cloud} />
           <div className="bg-[#EDE7DB]">
             <div className="flex flex-nowrap gap-0.5 border-b-2 border-forest overflow-x-auto scrollbar-hide p-1.5">
               {TABS.map((tab) => {

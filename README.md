@@ -14,10 +14,15 @@ This is a planning tool for the All In Planner and Strong Roots Legacy program. 
 
 ```bash
 npm install
-npm run dev
+cp .dev.vars.example .dev.vars   # set JWT_SECRET (32+ chars)
+npx wrangler d1 migrations apply allin-legacy-prod --local
+npm run dev:worker               # terminal 1 — API on :8787
+npm run dev                      # terminal 2 — UI with /api proxy
 ```
 
-Open the URL Vite prints (usually `http://localhost:5173`).
+Open Vite’s URL (usually `http://localhost:5173`). Sign in from the plans bar to save named projections to D1.
+
+Without the worker, the app still runs from `localStorage` only.
 
 ```bash
 npm test
@@ -25,7 +30,12 @@ npm run build
 npm run preview
 ```
 
-Inputs are saved in the browser (`localStorage`) so a refresh does not wipe the conversation. A backend can later replace `src/state/planStore.js` without touching the rest of the app.
+### One-time production D1 (before cloud save works in prod)
+
+1. `npx wrangler d1 create allin-legacy-prod` — paste `database_id` into `wrangler.toml`.
+2. `npx wrangler d1 migrations apply allin-legacy-prod --remote`
+3. `npx wrangler secret put JWT_SECRET` on the `allin-legacy-prod` Worker.
+4. Deploy as usual (`npm run build && npx wrangler deploy`).
 
 ## Deploy (Cloudflare Workers)
 
