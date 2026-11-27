@@ -37,3 +37,31 @@ h1, .sr-display {
 .scrollbar-hide::-webkit-scrollbar {
   display: none;
 }
+
+.default-slider {
+  height: 6px;
+  border-radius: 3px;
+  outline: none;
+  -webkit-appearance: none;
+  appearance: none;
+  cursor: pointer;
+}
+
+.default-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #231f20;
+  border: 2px solid #f4f0e8;
+  box-shadow: 0 1px 2px rgba(35, 31, 32, 0.25);
+}
+
+.default-slider::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #231f20;
+  border: 2px solid #f4f0e8;
+  box-shadow: 0 1px 2px rgba(35, 31, 32, 0.25);
+}

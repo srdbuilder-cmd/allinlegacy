@@ -1,7 +1,27 @@
-import NumberInput from '../NumberInput.jsx';
+import DefaultSlider from '../DefaultSlider.jsx';
 import { Card, CardHeader, CardBody, Button } from '../ui/index.jsx';
 import { yearsSkilledNursing } from '../../lib/care.js';
-import { PLANNING_HORIZON_MIN, PLANNING_HORIZON_MAX } from '../../state/defaults.js';
+import {
+  PLANNING_HORIZON_DEFAULT,
+  PLANNING_HORIZON_MIN,
+  PLANNING_HORIZON_MAX,
+  DEFAULT_CARE_COSTS,
+  DEFAULT_AGE_IN_PLACE,
+  DEFAULT_CASITA,
+  DEFAULT_RENTAL,
+  DEFAULT_ECONOMICS,
+  DEFAULT_CARE_FINANCING,
+  DEFAULT_SELLING_COST_PCT,
+  DEFAULT_SKILLED_SAVINGS_ANCHORS,
+} from '../../state/defaults.js';
+
+const SLIDER_GRID = 'grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-x-4 gap-y-3';
+const C = {
+  forest: '#37543F',
+  mustard: '#8E6F29',
+  ink: '#4A5D6B',
+  earth: '#545656',
+};
 
 export default function DefaultsTab({ plan, setters, onReset }) {
   const {
@@ -18,9 +38,7 @@ export default function DefaultsTab({ plan, setters, onReset }) {
   const manualRamp = age.rampMode === 'manual';
 
   const updateHours = (year, hours) => {
-    setHomeCareHours(
-      plan.homeCareHours.map((row) => (row.year === year ? { ...row, hours } : row))
-    );
+    setHomeCareHours(plan.homeCareHours.map((row) => (row.year === year ? { ...row, hours } : row)));
   };
 
   const updateAnchor = (index, field, value) => {
@@ -29,15 +47,15 @@ export default function DefaultsTab({ plan, setters, onReset }) {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <Card>
-        <CardBody className="bg-beigeLight">
+        <CardBody className="bg-beigeLight py-3">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-            <p className="text-brandBlack">
-              These are the market and planning constants. Change them when you update local care prices or your economic
-              view — not for every family.
+            <p className="text-sm text-brandBlack">
+              Drag sliders to stress-test assumptions (about half to double the shipped default). Situation tab holds
+              each family’s numbers.
             </p>
-            <Button variant="danger" onClick={onReset} className="whitespace-nowrap">
+            <Button variant="danger" onClick={onReset} className="whitespace-nowrap text-sm py-1.5 px-3">
               Reset to defaults
             </Button>
           </div>
@@ -45,163 +63,191 @@ export default function DefaultsTab({ plan, setters, onReset }) {
       </Card>
 
       <Card>
-        <CardHeader>
-          <h2 className="font-display uppercase tracking-wide text-lg font-normal">Planning horizon</h2>
+        <CardHeader className="py-2">
+          <h2 className="font-display uppercase tracking-wide text-base font-normal">Planning horizon</h2>
         </CardHeader>
-        <CardBody>
-          <NumberInput
-            label="Total planning horizon (years)"
-            value={plan.careCosts.totalYears}
-            onChange={(v) => setCareCosts({ totalYears: v })}
-            helpText={`Default ${PLANNING_HORIZON_MIN}–${PLANNING_HORIZON_MAX} years. Extends the Decision chart and Projection tables for a longer life span.`}
-          />
-          <p className="text-sm text-secondary mt-3">
-            Skilled nursing after independent and assisted: {yearsSkilledNursing(plan.careCosts)} years at this horizon.
-            Care-phase years are on the Scenarios tab.
+        <CardBody className="pt-2">
+          <div className={SLIDER_GRID}>
+            <DefaultSlider
+              label="Total years"
+              value={plan.careCosts.totalYears}
+              defaultRef={PLANNING_HORIZON_DEFAULT}
+              minOverride={PLANNING_HORIZON_MIN}
+              maxOverride={PLANNING_HORIZON_MAX}
+              integer
+              color={C.forest}
+              onChange={(v) => setCareCosts({ totalYears: v })}
+            />
+          </div>
+          <p className="text-xs text-secondary mt-2">
+            Skilled nursing after IL / AL: {yearsSkilledNursing(plan.careCosts)} years. Phase lengths on Scenarios.
           </p>
         </CardBody>
       </Card>
 
       <Card>
-        <CardHeader>
-          <h2 className="font-display uppercase tracking-wide text-lg font-normal">Facility care costs</h2>
+        <CardHeader className="py-2">
+          <h2 className="font-display uppercase tracking-wide text-base font-normal">Facility care costs</h2>
         </CardHeader>
-        <CardBody>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            <NumberInput
-              label="Independent living (annual)"
+        <CardBody className="pt-2">
+          <div className={SLIDER_GRID}>
+            <DefaultSlider
+              label="Independent"
               value={plan.careCosts.independent}
+              defaultRef={DEFAULT_CARE_COSTS.independent}
+              kind="currency"
+              color={C.forest}
               onChange={(v) => setCareCosts({ independent: v })}
             />
-            <NumberInput
-              label="Assisted living (annual)"
+            <DefaultSlider
+              label="Assisted"
               value={plan.careCosts.assisted}
+              defaultRef={DEFAULT_CARE_COSTS.assisted}
+              kind="currency"
+              color={C.forest}
               onChange={(v) => setCareCosts({ assisted: v })}
             />
-            <NumberInput
-              label="Skilled nursing (annual)"
+            <DefaultSlider
+              label="Skilled"
               value={plan.careCosts.skilled}
+              defaultRef={DEFAULT_CARE_COSTS.skilled}
+              kind="currency"
+              color={C.forest}
               onChange={(v) => setCareCosts({ skilled: v })}
             />
           </div>
-          <p className="text-sm text-secondary mt-3">Used only for the care-facility path.</p>
         </CardBody>
       </Card>
 
       <Card>
-        <CardHeader>
-          <h2 className="font-display uppercase tracking-wide text-lg font-normal">Age in place (casita and new home)</h2>
+        <CardHeader className="py-2">
+          <h2 className="font-display uppercase tracking-wide text-base font-normal">Age in place</h2>
         </CardHeader>
-        <CardBody>
-          <p className="text-sm text-secondary mb-4">
-            Paid in-home hours and skilled-at-home intensity are spread evenly across each phase to stay conservative.
-            Facility-tier dollars above do not drive casita or new-home care costs.
-          </p>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-4">
-            <NumberInput
-              label="Hourly care rate"
+        <CardBody className="pt-2">
+          <div className={SLIDER_GRID}>
+            <DefaultSlider
+              label="Hourly rate"
               value={age.hourlyCareRate}
+              defaultRef={DEFAULT_AGE_IN_PLACE.hourlyCareRate}
+              kind="currency"
+              color={C.mustard}
               onChange={(v) => setAgeInPlace({ hourlyCareRate: v })}
-              helpText="Default $35 per hour"
             />
-            <NumberInput
-              label="Paid care starts (year)"
+            <DefaultSlider
+              label="Paid care start yr"
               value={age.paidCareStartYear}
+              defaultRef={DEFAULT_AGE_IN_PLACE.paidCareStartYear}
+              integer
+              minFloor={1}
+              maxCap={12}
+              color={C.mustard}
               onChange={(v) => setAgeInPlace({ paidCareStartYear: v })}
-              helpText="Within the pre-skilled block (independent + assisted years)"
             />
-            <NumberInput
-              label="Hours/week at start of ramp"
+            <DefaultSlider
+              label="Hrs/wk ramp start"
               value={age.hoursPerWeekAtCareStart}
+              defaultRef={DEFAULT_AGE_IN_PLACE.hoursPerWeekAtCareStart}
               allowDecimal
+              color={C.mustard}
               onChange={(v) => setAgeInPlace({ hoursPerWeekAtCareStart: v })}
             />
-            <NumberInput
-              label="Hours/week before skilled"
+            <DefaultSlider
+              label="Hrs/wk pre-skilled"
               value={age.hoursPerWeekPreSkilledMax}
+              defaultRef={DEFAULT_AGE_IN_PLACE.hoursPerWeekPreSkilledMax}
               allowDecimal
+              color={C.mustard}
               onChange={(v) => setAgeInPlace({ hoursPerWeekPreSkilledMax: v })}
             />
-            <NumberInput
-              label="Hours/week at full skilled parity"
+            <DefaultSlider
+              label="Hrs/wk skilled max"
               value={age.hoursPerWeekSkilledMax}
+              defaultRef={DEFAULT_AGE_IN_PLACE.hoursPerWeekSkilledMax}
               allowDecimal
+              color={C.mustard}
               onChange={(v) => setAgeInPlace({ hoursPerWeekSkilledMax: v })}
             />
+            <DefaultSlider
+              label="Food (annual)"
+              value={plan.casita.foodAnnual}
+              defaultRef={DEFAULT_CASITA.foodAnnual}
+              kind="currency"
+              color={C.mustard}
+              onChange={(v) => setCasita({ foodAnnual: v })}
+            />
+            <DefaultSlider
+              label="Utilities (annual)"
+              value={plan.casita.utilitiesAnnual}
+              defaultRef={DEFAULT_CASITA.utilitiesAnnual}
+              kind="currency"
+              color={C.mustard}
+              onChange={(v) => setCasita({ utilitiesAnnual: v })}
+            />
           </div>
-          <div className="flex flex-wrap gap-3 mb-6">
+          <div className="flex flex-wrap gap-2 mt-4">
             <Button
               variant={manualRamp ? 'outline' : 'default'}
               onClick={() => setAgeInPlace({ rampMode: 'even' })}
+              className="text-sm py-1.5 px-3"
             >
-              Even ramp (default)
+              Even ramp
             </Button>
             <Button
               variant={manualRamp ? 'default' : 'outline'}
               onClick={() => setAgeInPlace({ rampMode: 'manual' })}
+              className="text-sm py-1.5 px-3"
             >
-              Manual weekly hours
+              Manual hours
             </Button>
           </div>
-          <h3 className="font-semibold text-brandBlack mb-2">Skilled-at-home savings vs facility (annual)</h3>
-          <p className="text-sm text-secondary mb-3">
-            At-home skilled cost = facility skilled annual minus interpolated savings at that week’s hours.
-          </p>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6">
+          <h3 className="text-xs font-semibold uppercase tracking-wide text-secondary mt-4 mb-2">Skilled savings anchors</h3>
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
             {age.skilledSavingsAnchors.map((row, index) => (
-              <div key={index} className="grid grid-cols-2 gap-3 border border-[#C8BCA6] rounded-md p-3">
-                <NumberInput
-                  label="Hours / week"
+              <div key={index} className="border border-[#C8BCA6] rounded-md p-2 space-y-2">
+                <DefaultSlider
+                  label={`Hrs/wk ${index + 1}`}
                   value={row.hoursPerWeek}
+                  defaultRef={DEFAULT_SKILLED_SAVINGS_ANCHORS[index].hoursPerWeek}
                   allowDecimal
+                  color={C.mustard}
                   onChange={(v) => updateAnchor(index, 'hoursPerWeek', v)}
                 />
-                <NumberInput
-                  label="Savings vs facility"
+                <DefaultSlider
+                  label="Savings"
                   value={row.savings}
+                  defaultRef={DEFAULT_SKILLED_SAVINGS_ANCHORS[index].savings}
+                  kind="currency"
+                  color={C.mustard}
                   onChange={(v) => updateAnchor(index, 'savings', v)}
                 />
               </div>
             ))}
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-4">
-            <NumberInput
-              label="Food (annual)"
-              value={plan.casita.foodAnnual}
-              onChange={(v) => setCasita({ foodAnnual: v })}
-              helpText="Counted in living expenses, not care"
-            />
-            <NumberInput
-              label="Utilities (annual)"
-              value={plan.casita.utilitiesAnnual}
-              onChange={(v) => setCasita({ utilitiesAnnual: v })}
-              helpText="Counted in living expenses, not care"
-            />
-            {manualRamp && (
-              <NumberInput
-                label="Year 1 home care (annual)"
-                value={plan.casita.homeCareYear1}
-                onChange={(v) => setCasita({ homeCareYear1: v })}
-                helpText="Manual mode: sets hourly rate from year-1 hours grid"
-              />
-            )}
-          </div>
           {manualRamp && (
             <>
-              <h3 className="font-semibold text-brandBlack mb-2">Weekly hours by year (manual)</h3>
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+              <h3 className="text-xs font-semibold uppercase tracking-wide text-secondary mt-4 mb-2">Manual weekly hours</h3>
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
                 {plan.homeCareHours.map((row) => (
-                  <NumberInput
+                  <DefaultSlider
                     key={row.year}
-                    label={
-                      row.year === plan.homeCareHours[plan.homeCareHours.length - 1].year
-                        ? `Year ${row.year}+`
-                        : `Year ${row.year}`
-                    }
+                    label={row.year === plan.homeCareHours[plan.homeCareHours.length - 1].year ? `Yr ${row.year}+` : `Yr ${row.year}`}
                     value={row.hours}
+                    defaultRef={DEFAULT_AGE_IN_PLACE.hoursPerWeekAtCareStart}
+                    allowDecimal
+                    color={C.mustard}
                     onChange={(v) => updateHours(row.year, v)}
                   />
                 ))}
+              </div>
+              <div className="mt-2 max-w-xs">
+                <DefaultSlider
+                  label="Yr 1 care $"
+                  value={plan.casita.homeCareYear1}
+                  defaultRef={DEFAULT_CASITA.homeCareYear1}
+                  kind="currency"
+                  color={C.mustard}
+                  onChange={(v) => setCasita({ homeCareYear1: v })}
+                />
               </div>
             </>
           )}
@@ -209,91 +255,146 @@ export default function DefaultsTab({ plan, setters, onReset }) {
       </Card>
 
       <Card>
-        <CardHeader>
-          <h2 className="font-display uppercase tracking-wide text-lg font-normal">Care financing</h2>
+        <CardHeader className="py-2">
+          <h2 className="font-display uppercase tracking-wide text-base font-normal">Care financing</h2>
         </CardHeader>
-        <CardBody>
-          <p className="text-sm text-secondary mb-4">
-            Default assumption: once income and liquid assets cannot cover care and living, the full shortfall becomes
-            care debt at the rate below (100% financed). Lower the percent if you want part of the gap to count as
-            unfinanced instead of borrowed.
+        <CardBody className="pt-2">
+          <p className="text-xs text-secondary mb-3">
+            When liquid is gone, shortfall becomes care debt (default 100% financed).
           </p>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <NumberInput
-              label="Care debt interest rate"
+          <div className="grid grid-cols-2 gap-4 max-w-2xl">
+            <DefaultSlider
+              label="Care debt rate"
               value={plan.careFinancing.annualRate}
+              defaultRef={DEFAULT_CARE_FINANCING.annualRate}
+              kind="percent"
               allowDecimal
-              suffix="%"
+              color={C.ink}
               onChange={(v) => setCareFinancing({ annualRate: v })}
-              helpText="Annual rate on care borrowing (not your other-debt rate on Situation)"
             />
-            <NumberInput
-              label="Percent of shortfall financed"
+            <DefaultSlider
+              label="% financed"
               value={plan.careFinancing.pctFinanced}
-              allowDecimal
-              suffix="%"
+              defaultRef={DEFAULT_CARE_FINANCING.pctFinanced}
+              kind="percent"
+              minFloor={0}
+              maxCap={100}
+              color={C.ink}
               onChange={(v) => setCareFinancing({ pctFinanced: v })}
-              helpText="Share of each cash shortfall added to care debt after liquid is exhausted"
             />
           </div>
         </CardBody>
       </Card>
 
       <Card>
-        <CardHeader>
-          <h2 className="font-display uppercase tracking-wide text-lg font-normal">Rental assumptions</h2>
+        <CardHeader className="py-2">
+          <h2 className="font-display uppercase tracking-wide text-base font-normal">Rental assumptions</h2>
         </CardHeader>
-        <CardBody>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            <NumberInput label="Occupancy rate" value={plan.rental.occupancy} allowDecimal suffix="%" onChange={(v) => setRental({ occupancy: v })} />
-            <NumberInput label="Management fee" value={plan.rental.managementFee} allowDecimal suffix="%" onChange={(v) => setRental({ managementFee: v })} />
-            <NumberInput
-              label="Tax / insurance"
-              value={plan.rental.taxInsurance}
+        <CardBody className="pt-2">
+          <div className={SLIDER_GRID}>
+            <DefaultSlider
+              label="Occupancy"
+              value={plan.rental.occupancy}
+              defaultRef={DEFAULT_RENTAL.occupancy}
+              kind="percent"
               allowDecimal
-              suffix="%"
-              onChange={(v) => setRental({ taxInsurance: v })}
-              helpText="% of home value each year"
+              maxCap={100}
+              color={C.ink}
+              onChange={(v) => setRental({ occupancy: v })}
             />
-            <NumberInput
+            <DefaultSlider
+              label="Mgmt fee"
+              value={plan.rental.managementFee}
+              defaultRef={DEFAULT_RENTAL.managementFee}
+              kind="percent"
+              allowDecimal
+              maxCap={100}
+              color={C.ink}
+              onChange={(v) => setRental({ managementFee: v })}
+            />
+            <DefaultSlider
+              label="Tax / ins"
+              value={plan.rental.taxInsurance}
+              defaultRef={DEFAULT_RENTAL.taxInsurance}
+              kind="percent"
+              allowDecimal
+              color={C.ink}
+              onChange={(v) => setRental({ taxInsurance: v })}
+            />
+            <DefaultSlider
               label="Maintenance"
               value={plan.rental.maintenance}
+              defaultRef={DEFAULT_RENTAL.maintenance}
+              kind="percent"
               allowDecimal
-              suffix="%"
+              color={C.ink}
               onChange={(v) => setRental({ maintenance: v })}
-              helpText="% of home value each year"
             />
           </div>
         </CardBody>
       </Card>
 
       <Card>
-        <CardHeader>
-          <h2 className="font-display uppercase tracking-wide text-lg font-normal">Economics</h2>
+        <CardHeader className="py-2">
+          <h2 className="font-display uppercase tracking-wide text-base font-normal">Economics</h2>
         </CardHeader>
-        <CardBody>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <NumberInput label="Income growth" value={plan.economics.incomeGrowth} allowDecimal suffix="%" onChange={(v) => setEconomics({ incomeGrowth: v })} />
-            <NumberInput label="Inflation" value={plan.economics.inflation} allowDecimal suffix="%" onChange={(v) => setEconomics({ inflation: v })} />
-            <NumberInput label="Investment return" value={plan.economics.investmentReturn} allowDecimal suffix="%" onChange={(v) => setEconomics({ investmentReturn: v })} />
-            <NumberInput label="Home appreciation" value={plan.economics.homeAppreciation} allowDecimal suffix="%" onChange={(v) => setEconomics({ homeAppreciation: v })} />
+        <CardBody className="pt-2">
+          <div className={SLIDER_GRID}>
+            <DefaultSlider
+              label="Income growth"
+              value={plan.economics.incomeGrowth}
+              defaultRef={DEFAULT_ECONOMICS.incomeGrowth}
+              kind="percent"
+              allowDecimal
+              color={C.earth}
+              onChange={(v) => setEconomics({ incomeGrowth: v })}
+            />
+            <DefaultSlider
+              label="Inflation"
+              value={plan.economics.inflation}
+              defaultRef={DEFAULT_ECONOMICS.inflation}
+              kind="percent"
+              allowDecimal
+              color={C.earth}
+              onChange={(v) => setEconomics({ inflation: v })}
+            />
+            <DefaultSlider
+              label="Invest return"
+              value={plan.economics.investmentReturn}
+              defaultRef={DEFAULT_ECONOMICS.investmentReturn}
+              kind="percent"
+              allowDecimal
+              color={C.earth}
+              onChange={(v) => setEconomics({ investmentReturn: v })}
+            />
+            <DefaultSlider
+              label="Home apprec."
+              value={plan.economics.homeAppreciation}
+              defaultRef={DEFAULT_ECONOMICS.homeAppreciation}
+              kind="percent"
+              allowDecimal
+              color={C.earth}
+              onChange={(v) => setEconomics({ homeAppreciation: v })}
+            />
           </div>
         </CardBody>
       </Card>
 
       <Card>
-        <CardHeader>
-          <h2 className="font-display uppercase tracking-wide text-lg font-normal">Transaction defaults</h2>
+        <CardHeader className="py-2">
+          <h2 className="font-display uppercase tracking-wide text-base font-normal">Transaction</h2>
         </CardHeader>
-        <CardBody>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            <NumberInput
-              label="Home selling costs"
+        <CardBody className="pt-2">
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-4 max-w-2xl">
+            <DefaultSlider
+              label="Selling costs"
               value={plan.sellingCostPct}
+              defaultRef={DEFAULT_SELLING_COST_PCT}
+              kind="percent"
               allowDecimal
-              suffix="%"
+              maxCap={25}
+              color={C.forest}
               onChange={setSellingCostPct}
-              helpText="Commission plus holding and repairs. Used in every sale."
             />
           </div>
         </CardBody>
