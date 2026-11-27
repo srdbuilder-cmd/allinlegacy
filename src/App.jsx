@@ -30,6 +30,7 @@ export default function App() {
     setRental: planState.setRental,
     setEconomics: planState.setEconomics,
     setHomeCareHours: planState.setHomeCareHours,
+    setAgeInPlace: planState.setAgeInPlace,
     setSellingCostPct: planState.setSellingCostPct,
     setScenario1Rental: planState.setScenario1Rental,
     setScenario2Rental: planState.setScenario2Rental,

@@ -104,8 +104,8 @@ export default function ScenariosTab({ plan, setters }) {
               <div className="flex-1">
                 <h3 className="text-lg font-semibold text-mustard mb-1">Build a casita</h3>
                 <p className="text-brandBlack mb-3">
-                  You add a casita on your lot. In-home care ramps up, then skilled nursing begins at the crossover year
-                  so late-stage care is comparable to a facility.
+                  You add a casita on your lot. Paid in-home care ramps on the Defaults timeline, then skilled-at-home
+                  intensity ramps until it approaches facility parity.
                 </p>
                 <div className="bg-beigeLight border border-[#C8BCA6] rounded-md p-3">
                   <Toggle
@@ -180,7 +180,7 @@ export default function ScenariosTab({ plan, setters }) {
               label="Planning horizon (years)"
               value={plan.careCosts.totalYears}
               onChange={(v) => setCareCosts({ totalYears: v })}
-              helpText="This is the length of the projection"
+              helpText="Same as Defaults → Planning horizon. Decision chart and tables follow this length."
             />
           </div>
           <p className="text-sm text-secondary mt-3">
@@ -203,7 +203,7 @@ export default function ScenariosTab({ plan, setters }) {
               label="Skilled-care crossover year"
               value={plan.casita.skilledCrossoverYear}
               onChange={(v) => setCasita({ skilledCrossoverYear: v })}
-              helpText="Year in-home care gives way to skilled nursing"
+              helpText="Care year index when skilled-at-home begins (defaults sync with facility timeline)"
             />
           </div>
         </CardBody>

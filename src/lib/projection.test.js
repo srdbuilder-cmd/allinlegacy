@@ -9,11 +9,11 @@ function plan(overrides = {}) {
 
 describe('projectScenario horizon', () => {
   it('emits one row per year and honors totalYears', () => {
-    const short = plan({ careCosts: { ...createDefaultPlan().careCosts, totalYears: 4 } });
+    const short = plan({ careCosts: { ...createDefaultPlan().careCosts, totalYears: 5 } });
     const series = projectScenario(short, 1);
-    assert.equal(series.length, 4);
+    assert.equal(series.length, 5);
     assert.equal(series[0].year, 1);
-    assert.equal(series[3].year, 4);
+    assert.equal(series[4].year, 5);
   });
 
   it('emits 15 yearly rows on the default horizon', () => {
@@ -67,8 +67,24 @@ describe('scenario 3 down payment', () => {
   });
 });
 
+describe('age-in-place care vs facility', () => {
+  it('casita year 1 has no paid care cost', () => {
+    const facility = projectScenario(plan(), 1);
+    const casita = projectScenario(plan(), 2);
+    assert.ok(facility[0].careCost > 0);
+    assert.equal(casita[0].careCost, 0);
+  });
+
+  it('reports living expenses for onsite paths only', () => {
+    const facility = projectScenario(plan(), 1);
+    const casita = projectScenario(plan(), 2);
+    assert.equal(facility[0].livingExpenses ?? 0, 0);
+    assert.ok(casita[0].livingExpenses > 0);
+  });
+});
+
 describe('skilled-care crossover', () => {
-  it('raises late-year casita care costs once skilled nursing begins', () => {
+  it('raises late-year casita care costs once skilled-at-home begins earlier', () => {
     const early = projectScenario(plan({ casita: { ...createDefaultPlan().casita, skilledCrossoverYear: 3 } }), 2);
     const late = projectScenario(plan({ casita: { ...createDefaultPlan().casita, skilledCrossoverYear: 15 } }), 2);
     assert.ok(early[14].careCost > late[14].careCost);

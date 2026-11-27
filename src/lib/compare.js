@@ -143,18 +143,21 @@ export function buildProjectionCsv(results) {
     'Facility Homes',
     'Facility Liquid',
     'Facility Care Cost',
+    'Facility Living',
     'Facility Cash Flow',
     'Facility Care Debt',
     'Casita Net Worth',
     'Casita Homes',
     'Casita Liquid',
     'Casita Care Cost',
+    'Casita Living',
     'Casita Cash Flow',
     'Casita Care Debt',
     'New Home Net Worth',
     'New Home Homes',
     'New Home Liquid',
     'New Home Care Cost',
+    'New Home Living',
     'New Home Cash Flow',
     'New Home Care Debt',
   ];
@@ -166,13 +169,14 @@ export function buildProjectionCsv(results) {
     for (const id of [1, 2, 3]) {
       const row = results[id][i];
       if (!row) {
-        cells.push('', '', '', '', '', '');
+        cells.push('', '', '', '', '', '', '');
       } else {
         cells.push(
           Math.round(row.totalWealth),
           Math.round(row.homeValue),
           Math.round(row.liquid),
           Math.round(row.careCost),
+          Math.round(row.livingExpenses ?? 0),
           Math.round(row.cumulativeCashFlow),
           Math.round(row.careDebt)
         );

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { createDefaultPlan } from './defaults.js';
+import { clampPlanningHorizon } from '../lib/planningHorizon.js';
 import { loadPlan, savePlan } from './planStore.js';
 
 function mergePlan(saved) {
@@ -18,6 +19,13 @@ function mergePlan(saved) {
     homeCareHours: Array.isArray(saved.homeCareHours) && saved.homeCareHours.length
       ? saved.homeCareHours.map((row) => ({ ...row }))
       : base.homeCareHours,
+    ageInPlace: {
+      ...base.ageInPlace,
+      ...(saved.ageInPlace || {}),
+      skilledSavingsAnchors: Array.isArray(saved.ageInPlace?.skilledSavingsAnchors)
+        ? saved.ageInPlace.skilledSavingsAnchors.map((row) => ({ ...row }))
+        : base.ageInPlace.skilledSavingsAnchors.map((row) => ({ ...row })),
+    },
   };
 }
 
@@ -51,7 +59,22 @@ export function usePlanState() {
     setPlan,
     setGen1: (value) => patch('gen1', value),
     setGen2: (value) => patch('gen2', value),
-    setCareCosts: (value) => patch('careCosts', value),
+    setCareCosts: (value) => {
+      setPlan((current) => {
+        const careCosts = {
+          ...current.careCosts,
+          ...value,
+          ...(value.totalYears !== undefined ? { totalYears: clampPlanningHorizon(value.totalYears) } : {}),
+        };
+        const crossover = careCosts.yearsIndependent + careCosts.yearsAssisted;
+        return {
+          ...current,
+          careCosts,
+          casita: { ...current.casita, skilledCrossoverYear: crossover },
+        };
+      });
+    },
+    setAgeInPlace: (value) => patch('ageInPlace', value),
     setCasita: (value) => patch('casita', value),
     setNewHome: (value) => patch('newHome', value),
     setRental: (value) => patch('rental', value),

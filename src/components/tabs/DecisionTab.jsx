@@ -14,7 +14,7 @@ const TRADEOFFS = [
   },
   {
     title: 'What if memory care is needed',
-    body: 'If your parent later needs locked memory care, the casita does not replace that. The crossover year in Defaults is there so you can price that path.',
+    body: 'If your parent later needs locked memory care, the casita does not replace that. The skilled crossover year on Scenarios is there so you can price that path.',
   },
   {
     title: 'Resale and family dynamics',
@@ -81,7 +81,9 @@ export default function DecisionTab({ results, comparison }) {
           <h3 className="font-display uppercase tracking-wide font-normal">Wealth over time</h3>
         </CardHeader>
         <CardBody>
-          <p className="text-sm text-secondary mb-4">Hover a year to compare all three paths.</p>
+          <p className="text-sm text-secondary mb-4">
+            {comparison.horizonYear}-year horizon. Hover a year to compare all three paths.
+          </p>
           <WealthChart results={results} />
         </CardBody>
       </Card>

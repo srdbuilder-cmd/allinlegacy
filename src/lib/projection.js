@@ -5,7 +5,8 @@ import {
   financedPrincipal,
   downPaymentAmount,
 } from './finance.js';
-import { getFacilityCareCostForMonth, getOnsiteCareCostForMonth } from './care.js';
+import { getFacilityCareCostForMonth, getAgeInPlaceCareCostForMonth, getLivingExpensesForMonth } from './care.js';
+import { clampPlanningHorizon } from './planningHorizon.js';
 import { calculateRentalIncome } from './rental.js';
 
 export function scenario3DownPayment(inputs) {
@@ -35,7 +36,7 @@ export function projectScenario(inputs, scenarioNum) {
     scenario3ManualDP,
   } = inputs;
 
-  const totalYears = Math.max(1, Number(careCosts.totalYears) || 15);
+  const totalYears = clampPlanningHorizon(careCosts.totalYears);
   const months = totalYears * 12;
 
   let gen1RE = gen1.realEstate;
@@ -94,6 +95,8 @@ export function projectScenario(inputs, scenarioNum) {
 
   let cumulativeCashFlow = 0;
   const yearly = [];
+  let yearCareSum = 0;
+  let yearLivingSum = 0;
 
   for (let month = 0; month < months; month++) {
     const year = month / 12;
@@ -120,7 +123,10 @@ export function projectScenario(inputs, scenarioNum) {
     const careCost =
       scenarioNum === 1
         ? getFacilityCareCostForMonth(month, careCosts, economics.inflation)
-        : getOnsiteCareCostForMonth(month, casita, careCosts, economics.inflation, homeCareHours);
+        : getAgeInPlaceCareCostForMonth(month, inputs);
+    const livingThisMonth = scenarioNum === 1 ? 0 : getLivingExpensesForMonth(month, inputs);
+    yearCareSum += careCost;
+    yearLivingSum += livingThisMonth;
 
     let debtPayments = 0;
     if (gen1Debt > 0) {
@@ -197,9 +203,12 @@ export function projectScenario(inputs, scenarioNum) {
         liquid: gen1Liquid + gen2Liquid,
         careDebt,
         cumulativeCashFlow,
-        careCost: careCost * 12,
+        careCost: yearCareSum,
+        livingExpenses: yearLivingSum,
         netCashFlow,
       });
+      yearCareSum = 0;
+      yearLivingSum = 0;
     }
   }
 

@@ -25,7 +25,8 @@ export default function ProjectionTab({ results, sellingCostPct }) {
         </CardHeader>
         <CardBody>
           <p className="text-sm text-secondary mb-4">
-            Net worth is both households combined. Differences are versus a care facility, the usual fallback.
+            Net worth is both households combined. Differences are versus a care facility, the usual fallback. Horizon is{' '}
+            {years.length} years (change on Defaults or Scenarios).
           </p>
           <div className="overflow-x-auto">
             <table className="w-full text-sm border-collapse">
@@ -83,6 +84,7 @@ export default function ProjectionTab({ results, sellingCostPct }) {
                     <th className="text-right p-2">Homes</th>
                     <th className="text-right p-2">Liquid</th>
                     <th className="text-right p-2">Care cost</th>
+                    <th className="text-right p-2">Living</th>
                     <th className="text-right p-2">Cash flow</th>
                     <th className="text-right p-2">Care debt</th>
                   </tr>
@@ -95,6 +97,7 @@ export default function ProjectionTab({ results, sellingCostPct }) {
                       <td className="p-2 text-right">{formatCurrency(row.homeValue)}</td>
                       <td className="p-2 text-right">{formatCurrency(row.liquid)}</td>
                       <td className="p-2 text-right">{formatCurrency(row.careCost)}</td>
+                      <td className="p-2 text-right">{formatCurrency(row.livingExpenses ?? 0)}</td>
                       <td className="p-2 text-right">{formatCurrency(row.cumulativeCashFlow)}</td>
                       <td className={`p-2 text-right ${row.careDebt > 0 ? 'text-danger font-semibold' : ''}`}>
                         {formatCurrency(row.careDebt)}
@@ -116,7 +119,14 @@ export default function ProjectionTab({ results, sellingCostPct }) {
           <ul className="text-sm text-brandBlack space-y-1">
             <li>All wealth figures combine both households.</li>
             <li>Home sales use the selling-cost percent on Defaults (currently {sellingCostPct}%).</li>
-            <li>On-site paths use the same skilled-nursing cost after the crossover year so late-stage care is comparable.</li>
+            <li>
+              Care facility: care cost includes housing and meals; living column is zero. Casita and new home: care cost
+              is paid caregivers only; living is food, utilities, and parent household costs (same amounts in cash flow).
+            </li>
+            <li>
+              Skilled care at home ramps hours and cost from the Defaults age-in-place anchors; it does not copy the
+              facility skilled fee dollar-for-dollar until hours approach parity.
+            </li>
             <li>Care debt compounds at the adult child's other-debt rate once liquid assets are gone.</li>
             <li>Taxes are not modeled. Talk with your advisor before acting on a number.</li>
           </ul>

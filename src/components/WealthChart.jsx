@@ -25,8 +25,18 @@ export default function WealthChart({ results }) {
     const years = points[0]?.map((item) => item.year) || [];
     const min = Math.min(0, ...values);
     const max = Math.max(...values, 1);
-    return { points, years, min, max };
+    const horizon = years[years.length - 1] || 1;
+    return { points, years, min, max, horizon };
   }, [results]);
+
+  const yearTicks = useMemo(() => {
+    const { years, horizon } = series;
+    if (!years.length) return [];
+    const tickSet = new Set([1, horizon]);
+    const step = horizon <= 15 ? 5 : horizon <= 25 ? 5 : 10;
+    for (let y = step; y < horizon; y += step) tickSet.add(y);
+    return [...tickSet].sort((a, b) => a - b);
+  }, [series]);
 
   const innerW = width - pad.left - pad.right;
   const innerH = height - pad.top - pad.bottom;
@@ -51,7 +61,7 @@ export default function WealthChart({ results }) {
         viewBox={`0 0 ${width} ${height}`}
         className="w-full h-auto"
         role="img"
-        aria-label="Family net worth over time for the three care scenarios"
+        aria-label={`Family net worth over a ${series.horizon}-year planning horizon for the three care scenarios`}
         onMouseLeave={() => setHover(null)}
       >
         {yTicks.map((tick) => (
@@ -62,9 +72,7 @@ export default function WealthChart({ results }) {
             </text>
           </g>
         ))}
-        {series.years
-          .filter((year) => year === 1 || year % 5 === 0 || year === series.years[series.years.length - 1])
-          .map((year) => (
+        {yearTicks.map((year) => (
             <text key={year} x={x(year)} y={height - 10} textAnchor="middle" fill="#6E6F6F" fontSize="11">
               Yr {year}
             </text>

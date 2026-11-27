@@ -1,14 +1,23 @@
 import NumberInput from '../NumberInput.jsx';
 import { Card, CardHeader, CardBody, Button } from '../ui/index.jsx';
 import { yearsSkilledNursing } from '../../lib/care.js';
+import { PLANNING_HORIZON_MIN, PLANNING_HORIZON_MAX } from '../../state/defaults.js';
 
 export default function DefaultsTab({ plan, setters, onReset }) {
-  const { setCareCosts, setCasita, setRental, setEconomics, setSellingCostPct, setHomeCareHours } = setters;
+  const { setCareCosts, setCasita, setRental, setEconomics, setSellingCostPct, setHomeCareHours, setAgeInPlace } =
+    setters;
+  const age = plan.ageInPlace;
+  const manualRamp = age.rampMode === 'manual';
 
   const updateHours = (year, hours) => {
     setHomeCareHours(
       plan.homeCareHours.map((row) => (row.year === year ? { ...row, hours } : row))
     );
+  };
+
+  const updateAnchor = (index, field, value) => {
+    const next = age.skilledSavingsAnchors.map((row, i) => (i === index ? { ...row, [field]: value } : row));
+    setAgeInPlace({ skilledSavingsAnchors: next });
   };
 
   return (
@@ -24,6 +33,24 @@ export default function DefaultsTab({ plan, setters, onReset }) {
               Reset to defaults
             </Button>
           </div>
+        </CardBody>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <h2 className="font-display uppercase tracking-wide text-lg font-normal">Planning horizon</h2>
+        </CardHeader>
+        <CardBody>
+          <NumberInput
+            label="Total planning horizon (years)"
+            value={plan.careCosts.totalYears}
+            onChange={(v) => setCareCosts({ totalYears: v })}
+            helpText={`Default ${PLANNING_HORIZON_MIN}–${PLANNING_HORIZON_MAX} years. Extends the Decision chart and Projection tables for a longer life span.`}
+          />
+          <p className="text-sm text-secondary mt-3">
+            Skilled nursing after independent and assisted: {yearsSkilledNursing(plan.careCosts)} years at this horizon.
+            Care-phase years are on the Scenarios tab.
+          </p>
         </CardBody>
       </Card>
 
@@ -49,47 +76,127 @@ export default function DefaultsTab({ plan, setters, onReset }) {
               onChange={(v) => setCareCosts({ skilled: v })}
             />
           </div>
-          <p className="text-sm text-secondary mt-3">
-            Default horizon is {plan.careCosts.totalYears} years, with {yearsSkilledNursing(plan.careCosts)} years of
-            skilled nursing after independent and assisted living. Timeline years are on the Scenarios tab.
-          </p>
+          <p className="text-sm text-secondary mt-3">Used only for the care-facility path.</p>
         </CardBody>
       </Card>
 
       <Card>
         <CardHeader>
-          <h2 className="font-display uppercase tracking-wide text-lg font-normal">In-home care</h2>
+          <h2 className="font-display uppercase tracking-wide text-lg font-normal">Age in place (casita and new home)</h2>
         </CardHeader>
         <CardBody>
+          <p className="text-sm text-secondary mb-4">
+            Paid in-home hours and skilled-at-home intensity are spread evenly across each phase to stay conservative.
+            Facility-tier dollars above do not drive casita or new-home care costs.
+          </p>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-4">
             <NumberInput
-              label="Year 1 home care (annual)"
-              value={plan.casita.homeCareYear1}
-              onChange={(v) => setCasita({ homeCareYear1: v })}
-              helpText="Sets the hourly rate from year-1 hours"
+              label="Hourly care rate"
+              value={age.hourlyCareRate}
+              onChange={(v) => setAgeInPlace({ hourlyCareRate: v })}
+              helpText="Default $35 per hour"
             />
+            <NumberInput
+              label="Paid care starts (year)"
+              value={age.paidCareStartYear}
+              onChange={(v) => setAgeInPlace({ paidCareStartYear: v })}
+              helpText="Within the pre-skilled block (independent + assisted years)"
+            />
+            <NumberInput
+              label="Hours/week at start of ramp"
+              value={age.hoursPerWeekAtCareStart}
+              allowDecimal
+              onChange={(v) => setAgeInPlace({ hoursPerWeekAtCareStart: v })}
+            />
+            <NumberInput
+              label="Hours/week before skilled"
+              value={age.hoursPerWeekPreSkilledMax}
+              allowDecimal
+              onChange={(v) => setAgeInPlace({ hoursPerWeekPreSkilledMax: v })}
+            />
+            <NumberInput
+              label="Hours/week at full skilled parity"
+              value={age.hoursPerWeekSkilledMax}
+              allowDecimal
+              onChange={(v) => setAgeInPlace({ hoursPerWeekSkilledMax: v })}
+            />
+          </div>
+          <div className="flex flex-wrap gap-3 mb-6">
+            <Button
+              variant={manualRamp ? 'outline' : 'default'}
+              onClick={() => setAgeInPlace({ rampMode: 'even' })}
+            >
+              Even ramp (default)
+            </Button>
+            <Button
+              variant={manualRamp ? 'default' : 'outline'}
+              onClick={() => setAgeInPlace({ rampMode: 'manual' })}
+            >
+              Manual weekly hours
+            </Button>
+          </div>
+          <h3 className="font-semibold text-brandBlack mb-2">Skilled-at-home savings vs facility (annual)</h3>
+          <p className="text-sm text-secondary mb-3">
+            At-home skilled cost = facility skilled annual minus interpolated savings at that week’s hours.
+          </p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6">
+            {age.skilledSavingsAnchors.map((row, index) => (
+              <div key={index} className="grid grid-cols-2 gap-3 border border-[#C8BCA6] rounded-md p-3">
+                <NumberInput
+                  label="Hours / week"
+                  value={row.hoursPerWeek}
+                  allowDecimal
+                  onChange={(v) => updateAnchor(index, 'hoursPerWeek', v)}
+                />
+                <NumberInput
+                  label="Savings vs facility"
+                  value={row.savings}
+                  onChange={(v) => updateAnchor(index, 'savings', v)}
+                />
+              </div>
+            ))}
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-4">
             <NumberInput
               label="Food (annual)"
               value={plan.casita.foodAnnual}
               onChange={(v) => setCasita({ foodAnnual: v })}
+              helpText="Counted in living expenses, not care"
             />
             <NumberInput
               label="Utilities (annual)"
               value={plan.casita.utilitiesAnnual}
               onChange={(v) => setCasita({ utilitiesAnnual: v })}
+              helpText="Counted in living expenses, not care"
             />
-          </div>
-          <h3 className="font-semibold text-brandBlack mb-2">Weekly hours by year</h3>
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-            {plan.homeCareHours.map((row) => (
+            {manualRamp && (
               <NumberInput
-                key={row.year}
-                label={row.year === plan.homeCareHours[plan.homeCareHours.length - 1].year ? `Year ${row.year}+` : `Year ${row.year}`}
-                value={row.hours}
-                onChange={(v) => updateHours(row.year, v)}
+                label="Year 1 home care (annual)"
+                value={plan.casita.homeCareYear1}
+                onChange={(v) => setCasita({ homeCareYear1: v })}
+                helpText="Manual mode: sets hourly rate from year-1 hours grid"
               />
-            ))}
+            )}
           </div>
+          {manualRamp && (
+            <>
+              <h3 className="font-semibold text-brandBlack mb-2">Weekly hours by year (manual)</h3>
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+                {plan.homeCareHours.map((row) => (
+                  <NumberInput
+                    key={row.year}
+                    label={
+                      row.year === plan.homeCareHours[plan.homeCareHours.length - 1].year
+                        ? `Year ${row.year}+`
+                        : `Year ${row.year}`
+                    }
+                    value={row.hours}
+                    onChange={(v) => updateHours(row.year, v)}
+                  />
+                ))}
+              </div>
+            </>
+          )}
         </CardBody>
       </Card>
 

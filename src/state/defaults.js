@@ -24,13 +24,36 @@ export const DEFAULT_GEN2 = {
   otherDebtTerm: 10,
 };
 
+/** Default projection length (years). Editable on Defaults and Scenarios. */
+export const PLANNING_HORIZON_DEFAULT = 15;
+export const PLANNING_HORIZON_MIN = 5;
+export const PLANNING_HORIZON_MAX = 40;
+
 export const DEFAULT_CARE_COSTS = {
   independent: 37000,
-  assisted: 72000,
+  assisted: 74400,
   skilled: 131000,
-  totalYears: 15,
+  totalYears: PLANNING_HORIZON_DEFAULT,
   yearsIndependent: 3,
   yearsAssisted: 5,
+};
+
+export const DEFAULT_SKILLED_SAVINGS_ANCHORS = [
+  { hoursPerWeek: 14, savings: 100000 },
+  { hoursPerWeek: 35, savings: 65000 },
+  { hoursPerWeek: 44, savings: 45000 },
+  { hoursPerWeek: 70, savings: 0 },
+];
+
+export const DEFAULT_AGE_IN_PLACE = {
+  hourlyCareRate: 35,
+  paidCareStartYear: 4,
+  paidCareStartRequiresHorizon: true,
+  hoursPerWeekAtCareStart: 10,
+  hoursPerWeekPreSkilledMax: 40,
+  hoursPerWeekSkilledMax: 70,
+  skilledSavingsAnchors: DEFAULT_SKILLED_SAVINGS_ANCHORS.map((row) => ({ ...row })),
+  rampMode: 'even',
 };
 
 export const DEFAULT_HOME_CARE_HOURS = [
@@ -47,7 +70,7 @@ export const DEFAULT_CASITA = {
   downPayment: 20,
   rate: 6.5,
   term: 15,
-  homeCareYear1: 3432,
+  homeCareYear1: DEFAULT_AGE_IN_PLACE.hourlyCareRate * DEFAULT_AGE_IN_PLACE.hoursPerWeekAtCareStart * 52,
   foodAnnual: 4800,
   utilitiesAnnual: 1800,
   skilledCrossoverYear: DEFAULT_CARE_COSTS.yearsIndependent + DEFAULT_CARE_COSTS.yearsAssisted,
@@ -88,6 +111,10 @@ export function createDefaultPlan() {
     economics: { ...DEFAULT_ECONOMICS },
     sellingCostPct: DEFAULT_SELLING_COST_PCT,
     homeCareHours: DEFAULT_HOME_CARE_HOURS.map((row) => ({ ...row })),
+    ageInPlace: {
+      ...DEFAULT_AGE_IN_PLACE,
+      skilledSavingsAnchors: DEFAULT_SKILLED_SAVINGS_ANCHORS.map((row) => ({ ...row })),
+    },
     scenario1Rental: false,
     scenario2Rental: false,
     scenario3Rental: false,
