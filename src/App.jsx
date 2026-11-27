@@ -20,6 +20,7 @@ const TABS = [
 export default function App() {
   const planState = usePlanState();
   const [activeTab, setActiveTab] = useState('decision');
+  const [focusAuth, setFocusAuth] = useState(0);
 
   const results = useMemo(() => projectAllScenarios(planState.inputs), [planState.inputs]);
   const comparison = useMemo(() => compareScenarios(results), [results]);
@@ -61,15 +62,26 @@ export default function App() {
                   </h2>
                 </div>
               </div>
-              <img
-                src="https://kajabi-storefronts-production.kajabi-cdn.com/kajabi-storefronts-production/file-uploads/themes/2161027940/settings_images/840367-2ba-6e3-507c-d715bbbed5d0_All_In_-_Logo_3.png"
-                alt="All In"
-                className="h-auto max-h-16 object-contain mx-auto md:mx-0"
-              />
+              <div className="flex flex-col items-center gap-1 md:items-end">
+                <img
+                  src="https://kajabi-storefronts-production.kajabi-cdn.com/kajabi-storefronts-production/file-uploads/themes/2161027940/settings_images/840367-2ba-6e3-507c-d715bbbed5d0_All_In_-_Logo_3.png"
+                  alt="All In"
+                  className="h-auto max-h-16 object-contain mx-auto md:mx-0"
+                />
+                {!planState.cloud?.user && (
+                  <button
+                    type="button"
+                    className="text-xs font-display uppercase tracking-wide text-forestDeep underline decoration-mustard underline-offset-2"
+                    onClick={() => setFocusAuth((n) => n + 1)}
+                  >
+                    Sign in
+                  </button>
+                )}
+              </div>
             </div>
           </div>
 
-          <PlansBar cloud={planState.cloud} />
+          <PlansBar cloud={planState.cloud} focusAuth={focusAuth} />
           <div className="bg-[#EDE7DB]">
             <div className="flex flex-nowrap gap-0.5 border-b-2 border-forest overflow-x-auto scrollbar-hide p-1.5">
               {TABS.map((tab) => {
