@@ -52,7 +52,9 @@ export default function PlansBar({ cloud, focusAuth }) {
       <div className="flex flex-wrap items-center gap-2">
         {!user ? (
           <>
-            <span className="text-brandBlack font-medium">Not signed in — projections save in this browser only.</span>
+            <span className="text-brandBlack font-medium">
+              All tabs work here without signing in — data saves in this browser. Sign in to sync named plans to the cloud.
+            </span>
             <Button type="button" variant="outline" className="text-xs py-1 px-2" onClick={() => setShowAuth((v) => !v)}>
               {showAuth ? 'Hide sign in' : 'Sign in or register'}
             </Button>

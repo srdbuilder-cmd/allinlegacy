@@ -33,10 +33,20 @@ export function usePlanState() {
   const [incomingShares, setIncomingShares] = useState([]);
   const systemDefaultsRef = useRef(null);
   const skipNextSave = useRef(false);
+  const planRef = useRef(plan);
+  planRef.current = plan;
 
   const persistLocal = useCallback((nextPlan) => {
-    if (!user) savePlan(nextPlan);
-  }, [user]);
+    savePlan(nextPlan);
+  }, []);
+
+  const seedWorkspaceIfEmpty = useCallback(async (token, data) => {
+    const list = Array.isArray(data.plans) ? data.plans : [];
+    if (list.length) return data;
+    const seeded = newPlanRecord('My plan', mergePlan(planRef.current, data.systemDefaults));
+    await saveWorkspace(token, { plans: [seeded], activePlanId: seeded.id });
+    return { ...data, plans: [seeded], activePlanId: seeded.id };
+  }, []);
 
   const syncWorkspace = useCallback(
     async (nextPlans, nextActiveId, token) => {
@@ -55,7 +65,7 @@ export function usePlanState() {
     const list = Array.isArray(data.plans) ? data.plans : [];
   if (data.systemDefaults) systemDefaultsRef.current = data.systemDefaults;
     if (!list.length) {
-      const fresh = newPlanRecord('My plan', createDefaultPlan());
+      const fresh = newPlanRecord('My plan', mergePlan(loadPlan(), systemDefaultsRef.current));
       setPlans([fresh]);
       setActivePlanId(fresh.id);
       skipNextSave.current = true;
@@ -76,7 +86,7 @@ export function usePlanState() {
     if (!token) return;
     (async () => {
       try {
-        const data = await fetchWorkspace(token);
+        const data = await seedWorkspaceIfEmpty(token, await fetchWorkspace(token));
         applyWorkspace(data);
         const shares = await fetchIncomingShares(token);
         setIncomingShares(shares.shares || []);
@@ -87,7 +97,7 @@ export function usePlanState() {
         setSaveStatus('local');
       }
     })();
-  }, [applyWorkspace]);
+  }, [applyWorkspace, seedWorkspaceIfEmpty]);
 
   useEffect(() => {
     if (skipNextSave.current) {
@@ -130,37 +140,37 @@ export function usePlanState() {
       const { token, user: nextUser } = await apiLogin(email, password);
       saveSession(token, nextUser);
       setUser(nextUser);
-      const data = await fetchWorkspace(token);
+      const data = await seedWorkspaceIfEmpty(token, await fetchWorkspace(token));
       applyWorkspace(data);
       const shares = await fetchIncomingShares(token);
       setIncomingShares(shares.shares || []);
       setSaveStatus('cloud');
     },
-    [applyWorkspace]
+    [applyWorkspace, seedWorkspaceIfEmpty]
   );
 
-  const register = useCallback(
-    async (email, password) => {
-      const { token, user: nextUser } = await apiRegister(email, password);
-      saveSession(token, nextUser);
-      setUser(nextUser);
-      const fresh = newPlanRecord('My plan', mergePlan(loadPlan()));
-      setPlans([fresh]);
-      setActivePlanId(fresh.id);
-      setPlan(fresh.plan);
-      await saveWorkspace(token, { plans: [fresh], activePlanId: fresh.id });
-      setSaveStatus('cloud');
-    },
-    []
-  );
+  const register = useCallback(async (email, password) => {
+    const { token, user: nextUser } = await apiRegister(email, password);
+    saveSession(token, nextUser);
+    setUser(nextUser);
+    const fresh = newPlanRecord('My plan', mergePlan(planRef.current));
+    setPlans([fresh]);
+    setActivePlanId(fresh.id);
+    skipNextSave.current = true;
+    setPlan(mergePlan(fresh.plan, systemDefaultsRef.current));
+    await saveWorkspace(token, { plans: [fresh], activePlanId: fresh.id });
+    setSaveStatus('cloud');
+  }, []);
 
   const logout = useCallback(() => {
+    savePlan(planRef.current);
     clearSession();
     setUser(null);
     setPlans([]);
     setActivePlanId(null);
     setIncomingShares([]);
     setSaveStatus('local');
+    skipNextSave.current = true;
     setPlan(mergePlan(loadPlan()));
   }, []);
 
