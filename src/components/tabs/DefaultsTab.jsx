@@ -4,8 +4,16 @@ import { yearsSkilledNursing } from '../../lib/care.js';
 import { PLANNING_HORIZON_MIN, PLANNING_HORIZON_MAX } from '../../state/defaults.js';
 
 export default function DefaultsTab({ plan, setters, onReset }) {
-  const { setCareCosts, setCasita, setRental, setEconomics, setSellingCostPct, setHomeCareHours, setAgeInPlace } =
-    setters;
+  const {
+    setCareCosts,
+    setCasita,
+    setRental,
+    setEconomics,
+    setSellingCostPct,
+    setHomeCareHours,
+    setAgeInPlace,
+    setCareFinancing,
+  } = setters;
   const age = plan.ageInPlace;
   const manualRamp = age.rampMode === 'manual';
 
@@ -197,6 +205,37 @@ export default function DefaultsTab({ plan, setters, onReset }) {
               </div>
             </>
           )}
+        </CardBody>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <h2 className="font-display uppercase tracking-wide text-lg font-normal">Care financing</h2>
+        </CardHeader>
+        <CardBody>
+          <p className="text-sm text-secondary mb-4">
+            Default assumption: once income and liquid assets cannot cover care and living, the full shortfall becomes
+            care debt at the rate below (100% financed). Lower the percent if you want part of the gap to count as
+            unfinanced instead of borrowed.
+          </p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <NumberInput
+              label="Care debt interest rate"
+              value={plan.careFinancing.annualRate}
+              allowDecimal
+              suffix="%"
+              onChange={(v) => setCareFinancing({ annualRate: v })}
+              helpText="Annual rate on care borrowing (not your other-debt rate on Situation)"
+            />
+            <NumberInput
+              label="Percent of shortfall financed"
+              value={plan.careFinancing.pctFinanced}
+              allowDecimal
+              suffix="%"
+              onChange={(v) => setCareFinancing({ pctFinanced: v })}
+              helpText="Share of each cash shortfall added to care debt after liquid is exhausted"
+            />
+          </div>
         </CardBody>
       </Card>
 

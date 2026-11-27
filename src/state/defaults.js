@@ -91,6 +91,11 @@ export const DEFAULT_RENTAL = {
   maintenance: 1,
 };
 
+export const DEFAULT_CARE_FINANCING = {
+  annualRate: 8,
+  pctFinanced: 100,
+};
+
 export const DEFAULT_ECONOMICS = {
   inflation: 3,
   investmentReturn: 6,
@@ -115,6 +120,7 @@ export function createDefaultPlan() {
       ...DEFAULT_AGE_IN_PLACE,
       skilledSavingsAnchors: DEFAULT_SKILLED_SAVINGS_ANCHORS.map((row) => ({ ...row })),
     },
+    careFinancing: { ...DEFAULT_CARE_FINANCING },
     scenario1Rental: false,
     scenario2Rental: false,
     scenario3Rental: false,

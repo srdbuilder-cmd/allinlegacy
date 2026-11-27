@@ -13,7 +13,9 @@ function downloadCsv(results) {
   URL.revokeObjectURL(url);
 }
 
-export default function ProjectionTab({ results, sellingCostPct }) {
+export default function ProjectionTab({ results, sellingCostPct, careFinancing }) {
+  const financingPct = careFinancing?.pctFinanced ?? 100;
+  const financingRate = careFinancing?.annualRate ?? 8;
   const years = results[1] || [];
 
   return (
@@ -87,6 +89,7 @@ export default function ProjectionTab({ results, sellingCostPct }) {
                     <th className="text-right p-2">Living</th>
                     <th className="text-right p-2">Cash flow</th>
                     <th className="text-right p-2">Care debt</th>
+                    {financingPct < 100 && <th className="text-right p-2">Unfinanced</th>}
                   </tr>
                 </thead>
                 <tbody>
@@ -102,6 +105,11 @@ export default function ProjectionTab({ results, sellingCostPct }) {
                       <td className={`p-2 text-right ${row.careDebt > 0 ? 'text-danger font-semibold' : ''}`}>
                         {formatCurrency(row.careDebt)}
                       </td>
+                      {financingPct < 100 && (
+                        <td className={`p-2 text-right ${row.unfundedShortfall > 0 ? 'text-danger' : ''}`}>
+                          {formatCurrency(row.unfundedShortfall ?? 0)}
+                        </td>
+                      )}
                     </tr>
                   ))}
                 </tbody>
@@ -127,7 +135,10 @@ export default function ProjectionTab({ results, sellingCostPct }) {
               Skilled care at home ramps hours and cost from the Defaults age-in-place anchors; it does not copy the
               facility skilled fee dollar-for-dollar until hours approach parity.
             </li>
-            <li>Care debt compounds at the adult child's other-debt rate once liquid assets are gone.</li>
+            <li>
+              When money runs out, care debt is assumed to cover the shortfall at {financingRate}% (Defaults → Care
+              financing), unless you set percent financed below 100%. Unfinanced gap still reduces net worth.
+            </li>
             <li>Taxes are not modeled. Talk with your advisor before acting on a number.</li>
           </ul>
         </CardBody>

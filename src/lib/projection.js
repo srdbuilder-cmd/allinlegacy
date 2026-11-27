@@ -8,6 +8,15 @@ import {
 import { getFacilityCareCostForMonth, getAgeInPlaceCareCostForMonth, getLivingExpensesForMonth } from './care.js';
 import { clampPlanningHorizon } from './planningHorizon.js';
 import { calculateRentalIncome } from './rental.js';
+import { accrueCareDebtInterest, splitCareShortfall } from './careFinancing.js';
+
+function applyCareShortfall(remainder, careDebt, unfundedShortfall, careFinancing) {
+  const { borrowed, unfunded } = splitCareShortfall(remainder, careFinancing);
+  return {
+    careDebt: careDebt + borrowed,
+    unfundedShortfall: unfundedShortfall + unfunded,
+  };
+}
 
 export function scenario3DownPayment(inputs) {
   const { gen1, gen2, newHome, sellingCostPct, scenario3Rental, scenario3ManualDP } = inputs;
@@ -34,6 +43,7 @@ export function projectScenario(inputs, scenarioNum) {
     scenario2Rental,
     scenario3Rental,
     scenario3ManualDP,
+    careFinancing,
   } = inputs;
 
   const totalYears = clampPlanningHorizon(careCosts.totalYears);
@@ -48,6 +58,7 @@ export function projectScenario(inputs, scenarioNum) {
   let gen1Mortgage = gen1.mortgage;
   let gen2Mortgage = gen2.mortgage;
   let careDebt = 0;
+  let unfundedShortfall = 0;
   let casitaDebt = 0;
   let newHomeMortgage = 0;
 
@@ -153,10 +164,7 @@ export function projectScenario(inputs, scenarioNum) {
       debtPayments += calculateMonthlyPayment(newHomePrincipal, newHome.rate, newHome.term);
       newHomeMortgage = calculateRemainingBalance(newHomePrincipal, newHome.rate, newHome.term, month + 1);
     }
-    if (careDebt > 0) {
-      const monthlyRate = gen2.otherDebtRate / 100 / 12;
-      careDebt *= 1 + monthlyRate;
-    }
+    careDebt = accrueCareDebtInterest(careDebt, careFinancing);
 
     const netCashFlow = monthlyIncome - monthlyExpenses - debtPayments - careCost;
     cumulativeCashFlow += netCashFlow;
@@ -171,14 +179,26 @@ export function projectScenario(inputs, scenarioNum) {
         if (gen2Liquid >= remaining) {
           gen2Liquid -= remaining;
         } else {
-          careDebt += remaining - gen2Liquid;
+          const shortfall = remaining - gen2Liquid;
           gen2Liquid = 0;
+          ({ careDebt, unfundedShortfall } = applyCareShortfall(
+            shortfall,
+            careDebt,
+            unfundedShortfall,
+            careFinancing
+          ));
         }
       } else if (gen2Liquid >= deficit) {
         gen2Liquid -= deficit;
       } else {
-        careDebt += deficit - gen2Liquid;
+        const shortfall = deficit - gen2Liquid;
         gen2Liquid = 0;
+        ({ careDebt, unfundedShortfall } = applyCareShortfall(
+          shortfall,
+          careDebt,
+          unfundedShortfall,
+          careFinancing
+        ));
       }
     } else {
       gen2Liquid += netCashFlow;
@@ -198,10 +218,12 @@ export function projectScenario(inputs, scenarioNum) {
           gen2Mortgage -
           casitaDebt -
           newHomeMortgage -
-          careDebt,
+          careDebt -
+          unfundedShortfall,
         homeValue: gen1RE + gen2RE,
         liquid: gen1Liquid + gen2Liquid,
         careDebt,
+        unfundedShortfall,
         cumulativeCashFlow,
         careCost: yearCareSum,
         livingExpenses: yearLivingSum,

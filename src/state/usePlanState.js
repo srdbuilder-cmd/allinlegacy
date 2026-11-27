@@ -26,6 +26,7 @@ function mergePlan(saved) {
         ? saved.ageInPlace.skilledSavingsAnchors.map((row) => ({ ...row }))
         : base.ageInPlace.skilledSavingsAnchors.map((row) => ({ ...row })),
     },
+    careFinancing: { ...base.careFinancing, ...(saved.careFinancing || {}) },
   };
 }
 
@@ -75,6 +76,7 @@ export function usePlanState() {
       });
     },
     setAgeInPlace: (value) => patch('ageInPlace', value),
+    setCareFinancing: (value) => patch('careFinancing', value),
     setCasita: (value) => patch('casita', value),
     setNewHome: (value) => patch('newHome', value),
     setRental: (value) => patch('rental', value),

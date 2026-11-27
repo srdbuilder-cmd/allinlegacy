@@ -31,6 +31,7 @@ export default function App() {
     setEconomics: planState.setEconomics,
     setHomeCareHours: planState.setHomeCareHours,
     setAgeInPlace: planState.setAgeInPlace,
+    setCareFinancing: planState.setCareFinancing,
     setSellingCostPct: planState.setSellingCostPct,
     setScenario1Rental: planState.setScenario1Rental,
     setScenario2Rental: planState.setScenario2Rental,
@@ -96,7 +97,11 @@ export default function App() {
         )}
         {activeTab === 'scenarios' && <ScenariosTab plan={planState.plan} setters={setters} />}
         {activeTab === 'projection' && (
-          <ProjectionTab results={results} sellingCostPct={planState.plan.sellingCostPct} />
+          <ProjectionTab
+            results={results}
+            sellingCostPct={planState.plan.sellingCostPct}
+            careFinancing={planState.plan.careFinancing}
+          />
         )}
         {activeTab === 'defaults' && (
           <DefaultsTab plan={planState.plan} setters={setters} onReset={planState.resetToDefaults} />
