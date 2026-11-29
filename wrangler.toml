@@ -1,5 +1,5 @@
-# All In Legacy — SPA + D1 API on one Worker
-name = "allin-legacy-prod"
+# All In Legacy — SPA + D1 API on one Worker (must match Workers Builds name: allinlegacy)
+name = "allinlegacy"
 main = "worker/src/index.js"
 compatibility_date = "2026-04-01"
 workers_dev = true

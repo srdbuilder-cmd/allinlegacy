@@ -41,7 +41,7 @@ npm run preview
 
 There is only a `main` branch. Cloudflare **Workers Builds** watches that branch: every push to `main` builds and goes live. No pull request is required.
 
-The Worker name in `wrangler.toml` is `allin-legacy-prod`. That name must match the Worker in the dashboard.
+The Worker name in `wrangler.toml` is **`allinlegacy`** (same as the Workers & Pages Git connection). Do not use a second Worker name or `legacy` will serve CI deploys without `JWT_SECRET`.
 
 ### One-time Cloudflare setup
 
@@ -52,7 +52,7 @@ The Worker name in `wrangler.toml` is `allin-legacy-prod`. That name must match 
 
    | Setting | Value |
    | --- | --- |
-   | Worker name | `allin-legacy-prod` |
+   | Worker name | `allinlegacy` |
    | Production branch | `main` |
    | Build command | `npm run build` |
    | Deploy command | `npx wrangler deploy` |
