@@ -87,6 +87,7 @@ export default {
       try {
         return await handleApi(request, url, env, cors);
       } catch (err) {
+        console.error('API error', url.pathname, err);
         const message = err?.message === 'Payload too large' ? err.message : 'Server error';
         const status = err?.message === 'Payload too large' ? 413 : 500;
         return json({ error: message }, status, cors);
@@ -104,29 +105,40 @@ async function handleApi(request, url, env, cors) {
   }
 
   if (url.pathname === '/auth/register' && request.method === 'POST') {
-    const body = await readJson(request);
-    const email = String(body.email || '')
-      .trim()
-      .toLowerCase();
-    const password = String(body.password || '');
-    if (!email.includes('@') || password.length < 8) {
-      return json({ error: 'Valid email and password (8+ chars) required' }, 400, cors);
-    }
-    const existing = await db.prepare('SELECT id FROM users WHERE email = ?').bind(email).first();
-    if (existing) return json({ error: 'Email already registered' }, 409, cors);
+    try {
+      const body = await readJson(request);
+      const email = String(body.email || '')
+        .trim()
+        .toLowerCase();
+      const password = String(body.password || '');
+      if (!email.includes('@') || password.length < 8) {
+        return json({ error: 'Valid email and password (8+ chars) required' }, 400, cors);
+      }
+      if (!env.JWT_SECRET) {
+        return json({ error: 'Auth is not configured' }, 503, cors);
+      }
+      const existing = await db.prepare('SELECT id FROM users WHERE email = ?').bind(email).first();
+      if (existing) return json({ error: 'Email already registered' }, 409, cors);
 
-    const userCount = await db.prepare('SELECT COUNT(*) AS c FROM users').first();
-    const role = Number(userCount?.c) === 0 ? 'admin' : 'user';
-    const id = crypto.randomUUID();
-    const password_hash = await hashPassword(password);
-    await db
-      .prepare('INSERT INTO users (id, email, password_hash, role, created_at) VALUES (?, ?, ?, ?, ?)')
-      .bind(id, email, password_hash, role, nowIso())
-      .run();
-    await ensureWorkspace(db, id);
-    const token = await signJwt({ sub: id, email, role }, env.JWT_SECRET);
-    const user = await getUser(db, id);
-    return json({ token, user }, 201, cors);
+      const userCount = await db.prepare('SELECT COUNT(*) AS c FROM users').first();
+      const role = Number(userCount?.c) === 0 ? 'admin' : 'user';
+      const id = crypto.randomUUID();
+      const password_hash = await hashPassword(password);
+      const createdAt = nowIso();
+      await db
+        .prepare('INSERT INTO users (id, email, password_hash, role, created_at) VALUES (?, ?, ?, ?, ?)')
+        .bind(id, email, password_hash, role, createdAt)
+        .run();
+      await ensureWorkspace(db, id);
+      const token = await signJwt({ sub: id, email, role }, env.JWT_SECRET);
+      const user = await getUser(db, id);
+      return json({ token, user }, 201, cors);
+    } catch (err) {
+      console.error('register failed', err);
+      const detail = err?.message || String(err);
+      const status = detail.toLowerCase().includes('unique') || detail.toLowerCase().includes('constraint') ? 409 : 500;
+      return json({ error: status === 500 ? 'Server error' : detail }, status, cors);
+    }
   }
 
   if (url.pathname === '/auth/login' && request.method === 'POST') {

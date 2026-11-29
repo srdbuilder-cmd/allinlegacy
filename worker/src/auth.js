@@ -1,4 +1,5 @@
-const PBKDF2_ITERATIONS = 120_000;
+/** Cloudflare Workers Web Crypto caps PBKDF2 at 100k iterations (see Workers docs). */
+const PBKDF2_ITERATIONS = 100_000;
 
 function bytesToBase64(bytes) {
   let binary = '';
