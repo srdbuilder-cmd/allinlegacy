@@ -59,8 +59,9 @@ The Worker name in `wrangler.toml` is `allin-legacy-prod`. That name must match 
    | Root directory | `/` (leave default) |
 
 5. **Save and Deploy**. Cloudflare creates the Worker, generates a build token, and publishes the first version.
-6. Preview it at `https://allin-legacy-prod.<your-subdomain>.workers.dev`.
-7. Optional: in the Worker → **Settings** → **Domains & Routes**, bind a custom host such as `legacy.buildwithstrongroots.com`.
+6. **Required for sign-in:** Worker → **Settings** → **Variables and Secrets** → add secret **`JWT_SECRET`** (32+ random characters; e.g. `openssl rand -base64 32`). Without it, register/login returns **Auth is not configured**. Workers Builds does not set this for you; add it once in the dashboard (or `npx wrangler secret put JWT_SECRET` from a logged-in Mac).
+7. Preview at `https://allin-legacy-prod.<your-subdomain>.workers.dev`.
+8. Custom domain is in `wrangler.toml` (`legacy.buildwithstrongroots.com`); `wrangler deploy` attaches it. Without that, the hostname may hit an older Worker without secrets.
 
 After that, `git push origin main` is the release. Cloudflare will show each build under the Worker → **Deployments**.
 

@@ -2,6 +2,11 @@
 name = "allin-legacy-prod"
 main = "worker/src/index.js"
 compatibility_date = "2026-04-01"
+workers_dev = true
+
+[[routes]]
+pattern = "legacy.buildwithstrongroots.com"
+custom_domain = true
 
 [observability]
 enabled = true
