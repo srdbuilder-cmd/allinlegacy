@@ -224,7 +224,11 @@ async function handleApi(request, url, env, cors) {
     const user = await getUser(db, auth.sub);
     const rows = await db
       .prepare(
-        'SELECT id, owner_user_id, recipient_email, plan_id, permission, created_at FROM plan_shares WHERE recipient_email = ? ORDER BY created_at DESC'
+        `SELECT s.id, s.owner_user_id, s.recipient_email, s.plan_id, s.permission, s.created_at, u.email AS owner_email
+         FROM plan_shares s
+         LEFT JOIN users u ON u.id = s.owner_user_id
+         WHERE s.recipient_email = ?
+         ORDER BY s.created_at DESC`
       )
       .bind(user.email)
       .all();

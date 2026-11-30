@@ -212,7 +212,11 @@ export function usePlanState() {
     async (recipientEmail) => {
       const token = loadToken();
       if (!token || !activePlanId) throw new Error('Sign in and select a plan');
-      await createShare(token, recipientEmail, activePlanId);
+      const email = String(recipientEmail || '')
+        .trim()
+        .toLowerCase();
+      if (!email.includes('@')) throw new Error('Enter a valid email address');
+      return createShare(token, email, activePlanId);
     },
     [activePlanId]
   );
